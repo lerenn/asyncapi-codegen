@@ -32,19 +32,19 @@ func brokerServices() map[string]*dagger.Service {
 	brokers := make(map[string]*dagger.Service)
 
 	// Kafka
-	brokers["kafka"] = brokerKafka().AsService()
-	brokers["kafka-tls"] = brokerKafkaSecure().AsService()
-	brokers["kafka-tls-basic-auth"] = brokerKafkaSecureBasicAuth().AsService()
+	brokers["kafka"] = brokerKafka().AsService(serviceOpts)
+	brokers["kafka-tls"] = brokerKafkaSecure().AsService(serviceOpts)
+	brokers["kafka-tls-basic-auth"] = brokerKafkaSecureBasicAuth().AsService(serviceOpts)
 
 	// NATS
-	brokers["nats"] = brokerNATS().AsService()
-	brokers["nats-tls"] = brokerNATSSecure().AsService()
-	brokers["nats-tls-basic-auth"] = brokerNATSSecureBasicAuth().AsService()
+	brokers["nats"] = brokerNATS().AsService(serviceOpts)
+	brokers["nats-tls"] = brokerNATSSecure().AsService(serviceOpts)
+	brokers["nats-tls-basic-auth"] = brokerNATSSecureBasicAuth().AsService(serviceOpts)
 
 	// NATS Jetstream
-	brokers["nats-jetstream"] = brokerNATSJetstream().AsService()
-	brokers["nats-jetstream-tls"] = brokerNATSJetstreamSecure().AsService()
-	brokers["nats-jetstream-tls-basic-auth"] = brokerNATSJetstreamSecureBasicAuth().AsService()
+	brokers["nats-jetstream"] = brokerNATSJetstream().AsService(serviceOpts)
+	brokers["nats-jetstream-tls"] = brokerNATSJetstreamSecure().AsService(serviceOpts)
+	brokers["nats-jetstream-tls-basic-auth"] = brokerNATSJetstreamSecureBasicAuth().AsService(serviceOpts)
 
 	return brokers
 }
@@ -152,7 +152,7 @@ func brokerKafkaSecureBasicAuth() *dagger.Container {
 		WithExposedPort(9092).
 		WithExposedPort(9093).
 		WithoutEntrypoint().
-		WithExec([]string{"bash", "-c", startScript})
+		WithDefaultArgs([]string{"bash", "-c", startScript})
 }
 
 // brokerNATS returns a container for the NATS broker.
@@ -181,7 +181,7 @@ func brokerNATSSecure() *dagger.Container {
 		WithDirectory("./tls", tlsDir).
 		// Start NATS with tls
 		WithoutEntrypoint().
-		WithExec([]string{"nats-server", "--tls", "--tlscert=/tls/server-cert.pem", "--tlskey=/tls/server-key.pem"})
+		WithDefaultArgs([]string{"nats-server", "--tls", "--tlscert=/tls/server-cert.pem", "--tlskey=/tls/server-key.pem"})
 }
 
 // brokerNATSSecureBasicAuth returns a container for the NATS broker secured with TLS
@@ -202,7 +202,7 @@ func brokerNATSSecureBasicAuth() *dagger.Container {
 		WithDirectory("./tls", tlsDir).
 		// Start NATS with tls and credentials
 		WithoutEntrypoint().
-		WithExec([]string{
+		WithDefaultArgs([]string{
 			"nats-server",
 			"--tls",
 			"--tlscert=/tls/server-cert.pem",
@@ -220,7 +220,7 @@ func brokerNATSJetstream() *dagger.Container {
 		WithExposedPort(4222).
 		// Add command
 		WithoutEntrypoint().
-		WithExec([]string{"nats-server", "-js"})
+		WithDefaultArgs([]string{"nats-server", "-js"})
 }
 
 // brokerNATSJetstreamSecure returns a container for the NATS broker secured with TLS.
@@ -240,7 +240,7 @@ func brokerNATSJetstreamSecure() *dagger.Container {
 		WithDirectory("./tls", tlsDir).
 		// Start NATS jetstream with tls
 		WithoutEntrypoint().
-		WithExec([]string{"nats-server", "-js", "--tls", "--tlscert=/tls/server-cert.pem", "--tlskey=/tls/server-key.pem"})
+		WithDefaultArgs([]string{"nats-server", "-js", "--tls", "--tlscert=/tls/server-cert.pem", "--tlskey=/tls/server-key.pem"})
 }
 
 // brokerNATSJetstreamSecureBasicAuth returns a container for the NATS broker secured with TLS
@@ -261,7 +261,7 @@ func brokerNATSJetstreamSecureBasicAuth() *dagger.Container {
 		WithDirectory("./tls", tlsDir).
 		// Start NATS jetstream with tls and credentials
 		WithoutEntrypoint().
-		WithExec([]string{
+		WithDefaultArgs([]string{
 			"nats-server",
 			"-js",
 			"--tls",
@@ -271,3 +271,8 @@ func brokerNATSJetstreamSecureBasicAuth() *dagger.Container {
 			"--pass", "password",
 		})
 }
+
+// serviceOpts runs a service with its entrypoint and default args. Since Dagger
+// v0.15, a service no longer runs the container's last WithExec: a WithExec of
+// a long-running server would block forever as a build step.
+var serviceOpts = dagger.ContainerAsServiceOpts{UseEntrypoint: true}

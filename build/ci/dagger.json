@@ -1,6 +1,9 @@
 {
   "name": "asyncapi-codegen-ci",
-  "sdk": "go",
+  "engineVersion": "v0.21.12",
+  "sdk": {
+    "source": "go"
+  },
   "source": "dagger",
-  "engineVersion": "v0.12.1"
+  "disableDefaultFunctionCaching": true
 }
