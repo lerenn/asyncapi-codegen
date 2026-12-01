@@ -31,6 +31,8 @@ adventure, this file is a attempt to show them the respect they earned.
 * [Justen Stall (@justenstall)](https://github.com/justenstall)
 * [Lucas Mendes (@lmendes86)](https://github.com/lmendes86)
 * [Matthias Nösner (@Equanox)](https://github.com/Equanox)
+* [Alex Jones (@alexrjones)](https://github.com/alexrjones)
+* [Jasper Hafkenscheid (@hafkensite)](https://github.com/hafkensite)
 * And maybe you ?
 
 ## I would like to join the list. How can I help the project?
