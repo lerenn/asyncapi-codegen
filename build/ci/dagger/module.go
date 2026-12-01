@@ -105,11 +105,11 @@ func (ci *AsyncapiCodegenCi) Examples(
 			// Set broker as dependency
 			With(bindBrokers(ci.cachedBrokers())).
 			// Execute command
-			WithExec([]string{"go", "run", p + "/app"}).
+			WithDefaultArgs([]string{"go", "run", p + "/app"}).
 			// Add exposed port to let know when the service is ready
 			WithExposedPort(1234).
 			// Set as service
-			AsService()
+			AsService(serviceOpts)
 
 		// Set user container
 		user := dag.Container().
