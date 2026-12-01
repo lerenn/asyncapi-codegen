@@ -58,11 +58,7 @@ func GenerateValidateTags[T any](schema asyncapi.Validations[T], isPointer bool,
 	}
 
 	directives = appendEnumDirectives(schema, directives)
-	if schema.Const != nil {
-		if cStr, ok := scalarToValidatorValue(schema.Const); ok {
-			directives = append(directives, fmt.Sprintf("eq=%s", cStr))
-		}
-	}
+	directives = appendConstDirective(schema, directives)
 
 	if len(directives) > 0 {
 		if !schema.IsRequired || schema.IsNullable {
@@ -73,6 +69,17 @@ func GenerateValidateTags[T any](schema asyncapi.Validations[T], isPointer bool,
 	} else {
 		return ""
 	}
+}
+
+// appendConstDirective appends an "eq" directive if the schema has a scalar const.
+func appendConstDirective[T any](schema asyncapi.Validations[T], directives []string) []string {
+	if schema.Const == nil {
+		return directives
+	}
+	if cStr, ok := scalarToValidatorValue(schema.Const); ok {
+		directives = append(directives, fmt.Sprintf("eq=%s", cStr))
+	}
+	return directives
 }
 
 // singleQuote prepends and appends a single quote to the provided string.
