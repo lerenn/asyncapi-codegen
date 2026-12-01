@@ -136,7 +136,7 @@ func brokerMessageTo{{namify .Name}}(bMsg extensions.BrokerMessage) ({{namify .N
                         {{- if $value.Reference }}
                         h := {{$value.ReferenceTo.Name}}(v)
                         {{- else }}
-                        h := {{$value.Type}}(v)
+                        h := {{template "schema-name" $value}}(v)
                         {{- end}}
                         msg.Headers.{{ namify $key}} = &h
                     {{- end}}
@@ -156,7 +156,7 @@ func brokerMessageTo{{namify .Name}}(bMsg extensions.BrokerMessage) ({{namify .N
                         {{- if $value.Reference }}
                         msg.Headers.{{ namify $key}} = {{$value.ReferenceTo.Name}}(v)
                         {{- else }}
-                        msg.Headers.{{ namify $key}} = {{$value.Type}}(v)
+                        msg.Headers.{{ namify $key}} = {{template "schema-name" $value}}(v)
                         {{- end}}
                     {{- end}}
                 {{- end}}
