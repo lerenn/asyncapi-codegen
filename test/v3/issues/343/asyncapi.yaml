@@ -1,0 +1,37 @@
+asyncapi: 3.0.0
+info:
+  title: Sample App
+  version: 1.0.0
+
+channels:
+  events:
+    address: events
+    messages:
+      Event:
+        $ref: "#/components/messages/Event"
+
+operations:
+  consumeEvent:
+    action: receive
+    channel:
+      $ref: "#/channels/events"
+
+components:
+  messages:
+    Event:
+      headers:
+        type: object
+        properties:
+          required_kind:
+            type: string
+            enum: [created, deleted]
+          optional_kind:
+            type: string
+            enum: [created, deleted]
+        required:
+          - required_kind
+      payload:
+        type: object
+        properties:
+          id:
+            type: string
