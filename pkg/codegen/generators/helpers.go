@@ -41,7 +41,8 @@ func shouldAddOmitEmpty[T any](schema asyncapi.Validations[T]) bool {
 // This tag can then be used by go-playground/validator/v10 to validate the struct's content.
 func GenerateValidateTags[T any](schema asyncapi.Validations[T], isPointer bool, schemaType string) string {
 	var directives []string
-	if schema.IsRequired && (isPointer || schemaType == "array") {
+	// A nullable field may be null, so "required" (non-nil) does not apply to it.
+	if schema.IsRequired && !schema.IsNullable && (isPointer || schemaType == "array") {
 		directives = append(directives, "required")
 	}
 
@@ -57,14 +58,10 @@ func GenerateValidateTags[T any](schema asyncapi.Validations[T], isPointer bool,
 	}
 
 	directives = appendEnumDirectives(schema, directives)
-	if schema.Const != nil {
-		if cStr, ok := scalarToValidatorValue(schema.Const); ok {
-			directives = append(directives, fmt.Sprintf("eq=%s", cStr))
-		}
-	}
+	directives = appendConstDirective(schema, directives)
 
 	if len(directives) > 0 {
-		if !schema.IsRequired {
+		if !schema.IsRequired || schema.IsNullable {
 			directives = append([]string{"omitempty"}, directives...)
 		}
 
@@ -72,6 +69,17 @@ func GenerateValidateTags[T any](schema asyncapi.Validations[T], isPointer bool,
 	} else {
 		return ""
 	}
+}
+
+// appendConstDirective appends an "eq" directive if the schema has a scalar const.
+func appendConstDirective[T any](schema asyncapi.Validations[T], directives []string) []string {
+	if schema.Const == nil {
+		return directives
+	}
+	if cStr, ok := scalarToValidatorValue(schema.Const); ok {
+		directives = append(directives, fmt.Sprintf("eq=%s", cStr))
+	}
+	return directives
 }
 
 // singleQuote prepends and appends a single quote to the provided string.
