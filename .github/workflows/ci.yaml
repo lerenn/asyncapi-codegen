@@ -20,7 +20,7 @@ jobs:
           cache: true
       - uses: dagger/dagger-for-github@v8.4.1
         with:
-          version: "0.12.1"
+          version: "0.21.12"
           verb: call
           args: -m build/ci test --src-dir .      
   
@@ -35,7 +35,7 @@ jobs:
           cache: true
       - uses: dagger/dagger-for-github@v8.4.1
         with:
-          version: "0.12.1"
+          version: "0.21.12"
           verb: call
           args: -m build/ci examples --src-dir . stderr
   
@@ -51,7 +51,7 @@ jobs:
           cache: true
       - uses: dagger/dagger-for-github@v8.4.1
         with:
-          version: "0.12.1"
+          version: "0.21.12"
           verb: call
           args: -m build/ci lint --src-dir .      
 
@@ -67,7 +67,7 @@ jobs:
           cache: true
       - uses: dagger/dagger-for-github@v8.4.1
         with:
-          version: "0.12.1"
+          version: "0.21.12"
           verb: call
           args: -m build/ci check-generation --src-dir .
 
@@ -94,6 +94,6 @@ jobs:
           cache: true
       - uses: dagger/dagger-for-github@v8.4.1
         with:
-          version: "0.12.1"
+          version: "0.21.12"
           verb: call
           args: -m build/ci publish --src-dir .
