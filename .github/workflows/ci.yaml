@@ -18,8 +18,9 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - uses: dagger/dagger-for-github@v5
+      - uses: dagger/dagger-for-github@v8.4.1
         with:
+          version: "0.12.1"
           verb: call
           args: -m build/ci test --src-dir .      
   
@@ -32,8 +33,9 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - uses: dagger/dagger-for-github@v5
+      - uses: dagger/dagger-for-github@v8.4.1
         with:
+          version: "0.12.1"
           verb: call
           args: -m build/ci examples --src-dir . stderr
   
@@ -47,8 +49,9 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - uses: dagger/dagger-for-github@v5
+      - uses: dagger/dagger-for-github@v8.4.1
         with:
+          version: "0.12.1"
           verb: call
           args: -m build/ci lint --src-dir .      
 
@@ -62,8 +65,9 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - uses: dagger/dagger-for-github@v5
+      - uses: dagger/dagger-for-github@v8.4.1
         with:
+          version: "0.12.1"
           verb: call
           args: -m build/ci check-generation --src-dir .
 
@@ -88,7 +92,8 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
-      - uses: dagger/dagger-for-github@v5
+      - uses: dagger/dagger-for-github@v8.4.1
         with:
+          version: "0.12.1"
           verb: call
           args: -m build/ci publish --src-dir .
