@@ -1,0 +1,76 @@
+asyncapi: 3.0.0
+info:
+  title: Nested allOf
+  version: 1.0.0
+
+channels:
+  clientCreated:
+    address: v3.issue349.client.created
+    messages:
+      clientCreated:
+        $ref: '#/components/messages/clientCreated'
+  clientDeleted:
+    address: v3.issue349.client.deleted
+    messages:
+      clientDeleted:
+        $ref: '#/components/messages/clientDeleted'
+
+operations:
+  receiveClientCreated:
+    action: receive
+    channel:
+      $ref: '#/channels/clientCreated'
+  receiveClientDeleted:
+    action: receive
+    channel:
+      $ref: '#/channels/clientDeleted'
+
+components:
+  messages:
+    clientCreated:
+      payload:
+        $ref: '#/components/schemas/ClientCreatedEvent'
+    clientDeleted:
+      payload:
+        $ref: '#/components/schemas/ClientDeletedEvent'
+  schemas:
+    Event:
+      type: object
+      required: [uuid, time, name, payload]
+      properties:
+        uuid:
+          type: string
+          format: uuid
+        time:
+          type: string
+          format: date-time
+    Client:
+      type: object
+      properties:
+        client_uuid:
+          type: string
+    # Single-level allOf: always generated correctly.
+    ClientDeletedEvent:
+      allOf:
+        - $ref: '#/components/schemas/Event'
+        - type: object
+          properties:
+            name:
+              const: client_deleted
+            payload:
+              $ref: '#/components/schemas/Client'
+    # An allOf that is itself composed of an allOf.
+    ClientEvent:
+      allOf:
+        - $ref: '#/components/schemas/Event'
+        - type: object
+          properties:
+            payload:
+              $ref: '#/components/schemas/Client'
+    ClientCreatedEvent:
+      allOf:
+        - $ref: '#/components/schemas/ClientEvent'
+        - type: object
+          properties:
+            name:
+              const: client_created
