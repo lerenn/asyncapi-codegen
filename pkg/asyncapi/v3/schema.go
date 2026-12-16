@@ -27,6 +27,14 @@ const (
 	SchemaTypeIsInteger SchemaType = "integer"
 )
 
+type dependenciesState uint8
+
+const (
+	dependenciesPending dependenciesState = iota
+	dependenciesInProgress
+	dependenciesDone
+)
+
 // Schema is a representation of the corresponding asyncapi object filled
 // from an asyncapi specification that will be used to generate code.
 // Source: https://www.asyncapi.com/docs/reference/specification/v3.0.0#schemaObject
@@ -62,6 +70,11 @@ type Schema struct {
 
 	Name        string  `json:"-"`
 	ReferenceTo *Schema `json:"-"`
+
+	// dependenciesState tracks whether setDependencies already ran (or is
+	// running) on this schema, so that a schema is resolved and merged only once
+	// whatever the order in which schemas are visited.
+	dependenciesState dependenciesState
 
 	// Embedded validation fields
 	asyncapi.Validations[Schema]
@@ -236,14 +249,28 @@ func (s *Schema) generateMetadata(parentName, name string, number *int, isRequir
 	return nil
 }
 
-//
-//nolint:cyclop // Not necessary to reduce cyclop
+// setDependencies resolves the references of the schema and merges the
+// compositions (AllOf, AnyOf, etc) into it. A schema is resolved only once.
 func (s *Schema) setDependencies(spec Specification) error {
 	// Prevent modification if nil
 	if s == nil {
 		return nil
 	}
 
+	// Resolve a schema only once. This also protects against reference cycles
+	// when an AllOf member is resolved before the schema is merged with it.
+	if s.dependenciesState != dependenciesPending {
+		return nil
+	}
+	s.dependenciesState = dependenciesInProgress
+	defer func() { s.dependenciesState = dependenciesDone }()
+
+	return s.resolveDependencies(spec)
+}
+
+//
+//nolint:cyclop // Not necessary to reduce cyclop
+func (s *Schema) resolveDependencies(spec Specification) error {
 	// Set reference
 	if err := s.setReference(spec); err != nil {
 		return err
@@ -264,17 +291,13 @@ func (s *Schema) setDependencies(spec Specification) error {
 	}
 
 	// Set AdditionalProperties dependencies
-	if s.AdditionalProperties != nil {
-		if err := s.AdditionalProperties.setDependencies(spec); err != nil {
-			return err
-		}
+	if err := s.AdditionalProperties.setDependencies(spec); err != nil {
+		return err
 	}
 
 	// Set Additional Items dependencies
-	for _, item := range s.AdditionalItems {
-		if err := item.setDependencies(spec); err != nil {
-			return err
-		}
+	if err := setDependenciesOfAll(spec, s.AdditionalItems); err != nil {
+		return err
 	}
 
 	// Set Items dependencies
@@ -283,10 +306,8 @@ func (s *Schema) setDependencies(spec Specification) error {
 	}
 
 	// Set Contains dependencies
-	for _, item := range s.Contains {
-		if err := item.setDependencies(spec); err != nil {
-			return err
-		}
+	if err := setDependenciesOfAll(spec, s.Contains); err != nil {
+		return err
 	}
 
 	// Set AnyOf dependencies
@@ -312,8 +333,32 @@ func (s *Schema) setDependencies(spec Specification) error {
 	return nil
 }
 
+func setDependenciesOfAll(spec Specification, schemas []*Schema) error {
+	for _, schema := range schemas {
+		if err := schema.setDependencies(spec); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 func (s *Schema) setAllOfDependenciesAndMerge(spec Specification) error {
 	for _, v := range s.AllOf {
+		// The referenced schema may itself be a composition (e.g. an AllOf of
+		// other schemas). Resolve it first, so that its own members are merged
+		// into it (properties, required fields, etc) before it is used here,
+		// whatever the order in which the schemas of the specification are
+		// visited.
+		if err := v.setReference(spec); err != nil {
+			return err
+		}
+		if v.ReferenceTo != nil {
+			if err := v.ReferenceTo.setDependencies(spec); err != nil {
+				return err
+			}
+		}
+
 		if err := v.setDependencies(spec); err != nil {
 			return err
 		}
